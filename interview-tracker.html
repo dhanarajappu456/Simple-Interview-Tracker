@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Interview Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0d0f1a;
+    --surface: #141626;
+    --surface2: #1c1f35;
+    --border: rgba(255,255,255,0.07);
+    --gold: #f0b429;
+    --gold-dim: rgba(240,180,41,0.15);
+    --blue: #4f8ef7;
+    --blue-dim: rgba(79,142,247,0.12);
+    --green: #34d399;
+    --green-dim: rgba(52,211,153,0.12);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.12);
+    --text: #e8eaf2;
+    --text-muted: #7a7f9a;
+    --text-dim: #4a4f6a;
+    --radius: 14px;
+    --shadow: 0 8px 40px rgba(0,0,0,0.5);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background mesh */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 600px 400px at 10% 20%, rgba(79,142,247,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 500px 300px at 90% 80%, rgba(240,180,41,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 48px;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--gold), #e08b00);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 4px 20px rgba(240,180,41,0.3);
+  }
+
+  .logo h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    background: linear-gradient(90deg, #fff, var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .btn-notify {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-notify:hover { border-color: var(--gold); color: var(--gold); }
+
+  .btn-add {
+    padding: 10px 20px;
+    background: linear-gradient(135deg, var(--gold), #d4920a);
+    border: none;
+    border-radius: 10px;
+    color: #0d0f1a;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .2s;
+    display: flex; align-items: center; gap: 6px;
+    box-shadow: 0 4px 16px rgba(240,180,41,0.25);
+  }
+  .btn-add:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(240,180,41,0.4); }
+
+  /* ── MAIN ── */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* ── STATS BAR ── */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color .2s;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .stat-card.total::before { background: var(--blue); }
+  .stat-card.upcoming::before { background: var(--gold); }
+  .stat-card.today-card::before { background: var(--green); }
+  .stat-card.past::before { background: var(--text-dim); }
+
+  .stat-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  .stat-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  /* ── SECTION TITLE ── */
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    color: var(--text);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title span {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 400;
+    padding: 2px 8px;
+    background: var(--surface2);
+    border-radius: 20px;
+  }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    text-align: center;
+    padding: 80px 24px;
+    color: var(--text-muted);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty h3 { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--text); margin-bottom: 8px; }
+  .empty p { font-size: 14px; line-height: 1.6; }
+
+  /* ── INTERVIEW CARDS ── */
+  .interviews-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .interview-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 28px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 20px;
+    align-items: center;
+    transition: all .2s;
+    position: relative;
+    overflow: hidden;
+    animation: slideIn .3s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .interview-card:hover {
+    border-color: rgba(255,255,255,0.14);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+  .interview-card.is-today {
+    border-color: rgba(52,211,153,0.3);
+    background: linear-gradient(135deg, var(--surface), rgba(52,211,153,0.05));
+  }
+  .interview-card.is-past {
+    opacity: 0.55;
+  }
+
+  /* Status stripe */
+  .interview-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+  }
+  .interview-card.is-today::before { background: var(--green); }
+  .interview-card.is-upcoming::before { background: var(--gold); }
+  .interview-card.is-past::before { background: var(--text-dim); }
+
+  /* Date block */
+  .date-block {
+    text-align: center;
+    min-width: 64px;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .date-block .day { font-family: 'Playfair Display', serif; font-size: 30px; line-height: 1; }
+  .date-block .month { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin-top: 2px; }
+  .date-block .year { font-size: 11px; color: var(--text-dim); }
+
+  /* Card body */
+  .card-body { min-width: 0; }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .company {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .badge.upcoming { background: var(--gold-dim); color: var(--gold); }
+  .badge.today-badge { background: var(--green-dim); color: var(--green); }
+  .badge.past-badge { background: rgba(255,255,255,0.05); color: var(--text-dim); }
+
+  .role {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .meta-item svg { opacity: 0.5; flex-shrink: 0; }
+
+  .countdown {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    margin-top: 10px;
+    display: inline-block;
+  }
+  .countdown.soon { background: var(--gold-dim); color: var(--gold); }
+  .countdown.today { background: var(--green-dim); color: var(--green); animation: pulse 2s infinite; }
+  .countdown.past { background: rgba(255,255,255,0.05); color: var(--text-dim); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .6; } }
+
+  /* Card actions */
+  .card-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-end;
+  }
+
+  .btn-join {
+    padding: 8px 16px;
+    background: var(--blue-dim);
+    border: 1px solid rgba(79,142,247,0.25);
+    border-radius: 8px;
+    color: var(--blue);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    display: flex; align-items: center; gap: 6px;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .btn-join:hover { background: rgba(79,142,247,0.2); border-color: var(--blue); }
+
+  .btn-email {
+    padding: 7px 14px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: none;
+    display: flex; align-items: center; gap: 5px;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .btn-email:hover { border-color: var(--gold); color: var(--gold); }
+
+  .icon-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .icon-btn {
+    width: 30px; height: 30px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .2s;
+    font-size: 13px;
+  }
+  .icon-btn:hover.edit { border-color: var(--gold); color: var(--gold); }
+  .icon-btn:hover.delete { border-color: var(--red); color: var(--red); }
+
+  /* ── MODAL ── */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s;
+  }
+  .overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 36px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow);
+    transform: scale(0.95) translateY(20px);
+    transition: transform .25s;
+  }
+  .overlay.open .modal { transform: scale(1) translateY(0); }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+  }
+  .btn-close {
+    width: 32px; height: 32px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    transition: all .2s;
+  }
+  .btn-close:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1/-1; }
+
+  label {
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text-muted);
+  }
+
+  input, textarea, select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s;
+    width: 100%;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(240,180,41,0.1);
+  }
+  input::placeholder, textarea::placeholder { color: var(--text-dim); }
+  textarea { resize: vertical; min-height: 80px; }
+  select option { background: var(--surface2); }
+
+  .reminder-info {
+    background: var(--blue-dim);
+    border: 1px solid rgba(79,142,247,0.2);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    grid-column: 1/-1;
+  }
+
+  .btn-submit {
+    grid-column: 1/-1;
+    padding: 13px;
+    background: linear-gradient(135deg, var(--gold), #d4920a);
+    border: none;
+    border-radius: 12px;
+    color: #0d0f1a;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all .2s;
+    box-shadow: 0 4px 20px rgba(240,180,41,0.25);
+    margin-top: 8px;
+  }
+  .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(240,180,41,0.4); }
+
+  /* ── NOTIFICATION TOAST ── */
+  .toast-container {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .toast {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 320px;
+    box-shadow: var(--shadow);
+    animation: toastIn .3s ease;
+    pointer-events: all;
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .toast-icon { font-size: 18px; flex-shrink: 0; }
+  .toast-body .toast-title { font-weight: 600; font-size: 14px; margin-bottom: 3px; }
+  .toast-body .toast-msg { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+
+  @media (max-width: 700px) {
+    header { padding: 20px 20px; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .interview-card { grid-template-columns: auto 1fr; }
+    .card-actions { grid-column: 1/-1; flex-direction: row; flex-wrap: wrap; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-group.full { grid-column: 1; }
+    .btn-submit { grid-column: 1; }
+    .reminder-info { grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">💼</div>
+    <h1>InterviewHQ</h1>
+  </div>
+  <div class="header-actions">
+    <button class="btn-notify" onclick="requestNotifications()">
+      🔔 <span id="notif-label">Enable Alerts</span>
+    </button>
+    <button class="btn-add" onclick="openModal()">
+      + Add Interview
+    </button>
+  </div>
+</header>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Main -->
+<main>
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card total">
+      <div class="stat-label">Total</div>
+      <div class="stat-value" id="stat-total">0</div>
+    </div>
+    <div class="stat-card upcoming">
+      <div class="stat-label">Upcoming</div>
+      <div class="stat-value" id="stat-upcoming">0</div>
+    </div>
+    <div class="stat-card today-card">
+      <div class="stat-label">Today</div>
+      <div class="stat-value" id="stat-today">0</div>
+    </div>
+    <div class="stat-card past">
+      <div class="stat-label">Completed</div>
+      <div class="stat-value" id="stat-past">0</div>
+    </div>
+  </div>
+
+  <!-- Today's interviews -->
+  <div id="today-section" style="display:none">
+    <div class="section-title">🔥 Today <span id="today-count"></span></div>
+    <div class="interviews-list" id="today-list"></div>
+    <div style="margin-bottom:32px"></div>
+  </div>
+
+  <!-- Upcoming -->
+  <div id="upcoming-section" style="display:none">
+    <div class="section-title">📅 Upcoming <span id="upcoming-count"></span></div>
+    <div class="interviews-list" id="upcoming-list"></div>
+    <div style="margin-bottom:32px"></div>
+  </div>
+
+  <!-- Past -->
+  <div id="past-section" style="display:none">
+    <div class="section-title">✓ Past Interviews <span id="past-count"></span></div>
+    <div class="interviews-list" id="past-list"></div>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty" id="empty-state">
+    <div class="empty-icon">📋</div>
+    <h3>No interviews yet</h3>
+    <p>Click "Add Interview" to track your upcoming interviews,<br>join links, and get timely reminders.</p>
+  </div>
+</main>
+
+<!-- Modal -->
+<div class="overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">New Interview</div>
+      <button class="btn-close" onclick="closeModal()">×</button>
+    </div>
+    <form class="form-grid" onsubmit="saveInterview(event)">
+      <div class="form-group">
+        <label>Company *</label>
+        <input type="text" id="f-company" placeholder="e.g. Google" required />
+      </div>
+      <div class="form-group">
+        <label>Role *</label>
+        <input type="text" id="f-role" placeholder="e.g. Software Engineer" required />
+      </div>
+      <div class="form-group">
+        <label>Date *</label>
+        <input type="date" id="f-date" required />
+      </div>
+      <div class="form-group">
+        <label>Time *</label>
+        <input type="time" id="f-time" required />
+      </div>
+      <div class="form-group full">
+        <label>Join Link / Location</label>
+        <input type="text" id="f-link" placeholder="https://meet.google.com/... or office address" />
+      </div>
+      <div class="form-group full">
+        <label>Associated Email</label>
+        <input type="email" id="f-email" placeholder="recruiter@company.com" />
+      </div>
+      <div class="form-group">
+        <label>Interviewer Name</label>
+        <input type="text" id="f-interviewer" placeholder="e.g. Sarah Chen" />
+      </div>
+      <div class="form-group">
+        <label>Round / Type</label>
+        <select id="f-round">
+          <option value="Screening">Screening</option>
+          <option value="Technical">Technical</option>
+          <option value="System Design">System Design</option>
+          <option value="HR">HR</option>
+          <option value="Final">Final Round</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>Notes</label>
+        <textarea id="f-notes" placeholder="Topics to prep, things to ask, etc."></textarea>
+      </div>
+      <div class="reminder-info">
+        💡 Browser alerts will notify you 1 day before and 1 hour before your interview. Enable alerts using the header button.
+      </div>
+      <button type="submit" class="btn-submit" id="submit-btn">Save Interview</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  // ── DATA ──
+  let interviews = JSON.parse(localStorage.getItem('interviews_hq') || '[]');
+  let editingId = null;
+
+  function save() {
+    localStorage.setItem('interviews_hq', JSON.stringify(interviews));
+  }
+
+  // ── RENDER ──
+  function getStatus(interview) {
+    const now = new Date();
+    const dt = new Date(interview.date + 'T' + interview.time);
+    const today = new Date(); today.setHours(0,0,0,0);
+    const iDay = new Date(interview.date); iDay.setHours(0,0,0,0);
+    if (iDay.getTime() === today.getTime()) return 'today';
+    if (dt > now) return 'upcoming';
+    return 'past';
+  }
+
+  function getCountdown(interview) {
+    const now = new Date();
+    const dt = new Date(interview.date + 'T' + interview.time);
+    const diff = dt - now;
+    if (diff < 0) return { label: 'Completed', cls: 'past' };
+    const days = Math.floor(diff / 86400000);
+    const hours = Math.floor((diff % 86400000) / 3600000);
+    const mins = Math.floor((diff % 3600000) / 60000);
+    if (days > 1) return { label: `In ${days} days`, cls: 'soon' };
+    if (days === 1) return { label: `Tomorrow`, cls: 'soon' };
+    if (hours > 0) return { label: `In ${hours}h ${mins}m`, cls: 'today' };
+    if (mins > 0) return { label: `In ${mins} min`, cls: 'today' };
+    return { label: 'Now!', cls: 'today' };
+  }
+
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  function makeCard(iv) {
+    const status = getStatus(iv);
+    const cd = getCountdown(iv);
+    const d = new Date(iv.date + 'T12:00:00');
+    const timeStr = new Date(iv.date + 'T' + iv.time).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    const statusClass = status === 'today' ? 'is-today' : status === 'upcoming' ? 'is-upcoming' : 'is-past';
+    const badgeClass = status === 'today' ? 'today-badge' : status === 'upcoming' ? 'upcoming' : 'past-badge';
+    const badgeLabel = status === 'today' ? 'TODAY' : status === 'upcoming' ? 'UPCOMING' : 'DONE';
+
+    const linkBtn = iv.link
+      ? `<a class="btn-join" href="${escHtml(iv.link)}" target="_blank" rel="noopener">
+           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+           Join
+         </a>`
+      : `<span class="btn-join" style="opacity:.3;cursor:default;pointer-events:none">No Link</span>`;
+
+    const emailBtn = iv.email
+      ? `<a class="btn-email" href="mailto:${escHtml(iv.email)}?subject=Re: ${encodeURIComponent(iv.company + ' - ' + iv.role)}" target="_blank">
+           📧 ${escHtml(iv.email)}
+         </a>`
+      : '';
+
+    return `
+    <div class="interview-card ${statusClass}" data-id="${iv.id}">
+      <div class="date-block">
+        <div class="day">${String(d.getDate()).padStart(2,'0')}</div>
+        <div class="month">${MONTHS[d.getMonth()]}</div>
+        <div class="year">${d.getFullYear()}</div>
+      </div>
+      <div class="card-body">
+        <div class="card-top">
+          <div class="company">${escHtml(iv.company)}</div>
+          <span class="badge ${badgeClass}">${badgeLabel}</span>
+          ${iv.round ? `<span class="badge" style="background:var(--surface2);color:var(--text-muted)">${escHtml(iv.round)}</span>` : ''}
+        </div>
+        <div class="role">${escHtml(iv.role)}${iv.interviewer ? ` · with ${escHtml(iv.interviewer)}` : ''}</div>
+        <div class="card-meta">
+          <span class="meta-item">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            ${timeStr}
+          </span>
+          ${iv.notes ? `<span class="meta-item" style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            ${escHtml(iv.notes)}
+          </span>` : ''}
+        </div>
+        <div class="countdown ${cd.cls}">${cd.label}</div>
+      </div>
+      <div class="card-actions">
+        ${linkBtn}
+        ${emailBtn}
+        <div class="icon-actions">
+          <button class="icon-btn edit" title="Edit" onclick="editInterview('${iv.id}')">✏️</button>
+          <button class="icon-btn delete" title="Delete" onclick="deleteInterview('${iv.id}')">🗑️</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function escHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function render() {
+    const now = new Date();
+    const todayArr = interviews.filter(i => getStatus(i) === 'today').sort((a,b) => a.time.localeCompare(b.time));
+    const upArr = interviews.filter(i => getStatus(i) === 'upcoming').sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+    const pastArr = interviews.filter(i => getStatus(i) === 'past').sort((a,b) => (b.date+b.time).localeCompare(a.date+a.time));
+
+    // Stats
+    document.getElementById('stat-total').textContent = interviews.length;
+    document.getElementById('stat-upcoming').textContent = upArr.length;
+    document.getElementById('stat-today').textContent = todayArr.length;
+    document.getElementById('stat-past').textContent = pastArr.length;
+
+    // Sections
+    const show = s => document.getElementById(s).style.display = 'block';
+    const hide = s => document.getElementById(s).style.display = 'none';
+
+    const hasAny = interviews.length > 0;
+    document.getElementById('empty-state').style.display = hasAny ? 'none' : 'block';
+
+    if (todayArr.length) {
+      show('today-section');
+      document.getElementById('today-count').textContent = todayArr.length;
+      document.getElementById('today-list').innerHTML = todayArr.map(makeCard).join('');
+    } else hide('today-section');
+
+    if (upArr.length) {
+      show('upcoming-section');
+      document.getElementById('upcoming-count').textContent = upArr.length;
+      document.getElementById('upcoming-list').innerHTML = upArr.map(makeCard).join('');
+    } else hide('upcoming-section');
+
+    if (pastArr.length) {
+      show('past-section');
+      document.getElementById('past-count').textContent = pastArr.length;
+      document.getElementById('past-list').innerHTML = pastArr.map(makeCard).join('');
+    } else hide('past-section');
+  }
+
+  // ── MODAL ──
+  function openModal(prefill = {}) {
+    editingId = null;
+    document.getElementById('modal-title').textContent = 'New Interview';
+    document.getElementById('submit-btn').textContent = 'Save Interview';
+    document.getElementById('f-company').value = prefill.company || '';
+    document.getElementById('f-role').value = prefill.role || '';
+    document.getElementById('f-date').value = prefill.date || '';
+    document.getElementById('f-time').value = prefill.time || '';
+    document.getElementById('f-link').value = prefill.link || '';
+    document.getElementById('f-email').value = prefill.email || '';
+    document.getElementById('f-interviewer').value = prefill.interviewer || '';
+    document.getElementById('f-round').value = prefill.round || 'Screening';
+    document.getElementById('f-notes').value = prefill.notes || '';
+    document.getElementById('modal-overlay').classList.add('open');
+  }
+
+  function editInterview(id) {
+    const iv = interviews.find(i => i.id === id);
+    if (!iv) return;
+    editingId = id;
+    document.getElementById('modal-title').textContent = 'Edit Interview';
+    document.getElementById('submit-btn').textContent = 'Update Interview';
+    openModal(iv);
+    editingId = id; // openModal resets it
+  }
+
+  function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); editingId = null; }
+  function closeModalOutside(e) { if (e.target === document.getElementById('modal-overlay')) closeModal(); }
+
+  function saveInterview(e) {
+    e.preventDefault();
+    const iv = {
+      id: editingId || Date.now().toString(),
+      company: document.getElementById('f-company').value.trim(),
+      role: document.getElementById('f-role').value.trim(),
+      date: document.getElementById('f-date').value,
+      time: document.getElementById('f-time').value,
+      link: document.getElementById('f-link').value.trim(),
+      email: document.getElementById('f-email').value.trim(),
+      interviewer: document.getElementById('f-interviewer').value.trim(),
+      round: document.getElementById('f-round').value,
+      notes: document.getElementById('f-notes').value.trim(),
+    };
+    if (editingId) {
+      const idx = interviews.findIndex(i => i.id === editingId);
+      if (idx !== -1) interviews[idx] = iv;
+    } else {
+      interviews.push(iv);
+    }
+    save();
+    scheduleReminders(iv);
+    closeModal();
+    render();
+    showToast('✅', editingId ? 'Interview updated' : 'Interview added', `${iv.company} — ${iv.role}`);
+  }
+
+  function deleteInterview(id) {
+    if (!confirm('Remove this interview?')) return;
+    interviews = interviews.filter(i => i.id !== id);
+    save();
+    render();
+    showToast('🗑️', 'Removed', 'Interview deleted');
+  }
+
+  // ── NOTIFICATIONS ──
+  let notifGranted = Notification.permission === 'granted';
+
+  function requestNotifications() {
+    if (!('Notification' in window)) { showToast('⚠️', 'Not supported', 'Browser notifications not available'); return; }
+    Notification.requestPermission().then(p => {
+      notifGranted = p === 'granted';
+      document.getElementById('notif-label').textContent = notifGranted ? 'Alerts On ✓' : 'Enable Alerts';
+      if (notifGranted) {
+        showToast('🔔', 'Alerts enabled!', 'You\'ll be notified before each interview');
+        interviews.forEach(scheduleReminders);
+      }
+    });
+  }
+
+  const scheduled = new Set();
+
+  function scheduleReminders(iv) {
+    if (!notifGranted) return;
+    const dt = new Date(iv.date + 'T' + iv.time);
+    const now = new Date();
+    const reminders = [
+      { label: '1 day before', offset: 24 * 3600 * 1000 },
+      { label: '1 hour before', offset: 60 * 60 * 1000 },
+      { label: '15 minutes before', offset: 15 * 60 * 1000 },
+    ];
+    reminders.forEach(r => {
+      const fireAt = dt - r.offset;
+      const key = `${iv.id}-${r.offset}`;
+      if (fireAt > now && !scheduled.has(key)) {
+        scheduled.add(key);
+        const delay = fireAt - now;
+        if (delay < 2147483647) {
+          setTimeout(() => {
+            if (Notification.permission === 'granted') {
+              new Notification(`🗓 Interview Reminder (${r.label})`, {
+                body: `${iv.company} – ${iv.role}\n${new Date(iv.date + 'T' + iv.time).toLocaleString()}`,
+                icon: '💼'
+              });
+            }
+          }, delay);
+        }
+      }
+    });
+  }
+
+  // ── TOAST ──
+  function showToast(icon, title, msg) {
+    const c = document.getElementById('toast-container');
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.innerHTML = `<div class="toast-icon">${icon}</div><div class="toast-body"><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>`;
+    c.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(20px)'; t.style.transition = '.3s'; setTimeout(() => t.remove(), 300); }, 3500);
+  }
+
+  // ── COUNTDOWN TICK ──
+  setInterval(render, 30000);
+
+  // ── INIT ──
+  if (notifGranted) {
+    document.getElementById('notif-label').textContent = 'Alerts On ✓';
+    interviews.forEach(scheduleReminders);
+  }
+  render();
+</script>
+</body>
+</html>
